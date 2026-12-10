@@ -249,7 +249,7 @@ section{position:relative;padding-block:var(--e-secao)}
 .narra__w.dita{font-weight:500;opacity:.92}
 .narra__w.agora{font-weight:700;opacity:1;color:#fff;transform:translateY(-.05em)}
 .narra__linha{position:absolute;left:var(--borda);right:var(--borda);bottom:clamp(1.4rem,4vh,2.6rem);z-index:3;height:5.6rem}
-.narra__trilho{position:absolute;left:4%;right:4%;bottom:1.5rem;height:1px;background:rgba(244,240,232,.18)}
+.narra__trilho{position:absolute;left:4%;right:4%;bottom:1.5rem;height:2px;background:rgba(244,240,232,.16)}
 .narra__fill{position:absolute;inset:-1px 0;background:var(--azul-1);transform-origin:left center;transform:scaleX(0)}
 .narra__linha ol{list-style:none;margin:0;padding:0}
 .narra__marco{position:absolute;bottom:0;width:0;display:flex;flex-direction:column;align-items:center}
@@ -318,7 +318,19 @@ html.sem-js .narra__texto{top:auto;bottom:10rem;transform:translateX(-50%)}
 .marco__texto{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:var(--e-4) max(var(--borda),(100vw - 84rem)/2);color:#fff;
   display:grid;grid-template-columns:1fr 1fr;gap:var(--e-3);align-items:end}
 .marco__texto p{color:rgba(255,255,255,.82)}
-@media (max-width:860px){.marco__texto{grid-template-columns:minmax(0,1fr);padding:var(--e-3) var(--borda) calc(var(--e-3) + 4.5rem)}}
+@media (max-width:860px){.marco__texto{grid-template-columns:minmax(0,1fr);padding:var(--e-3) var(--borda) calc(var(--e-3) + 4.5rem)}.marco__fundo{display:none}
+  .marco__quadro .marco__torre{top:var(--header);height:calc(100% - var(--header));object-position:40% 0%!important}}
+/* computador: a torre inteira no centro (base ao topo, com o WTC), laterais com a mesma cena desfocada e o texto nelas */
+@media (min-width:861px){
+  .marco__fundo{filter:blur(38px) brightness(.48) saturate(1.15);transform:scale(1.2)}
+  .marco__quadro .marco__torre{top:var(--header);left:calc(50% - (100svh - var(--header)) * .4004);width:calc((100svh - var(--header)) * .8008);height:calc(100% - var(--header));object-fit:cover;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%)}
+  .marco__quadro::after{background:linear-gradient(0deg,rgba(3,8,18,.55) 0%,rgba(3,8,18,0) 38%)}
+  .marco__texto{grid-template-columns:minmax(0,1fr) calc((100svh - var(--header)) * .8008) minmax(0,1fr);gap:0;align-items:end;padding:var(--e-4) var(--borda)}
+  .marco__texto > div{grid-column:1;padding-right:var(--e-2)}
+  .marco__texto > p{grid-column:3;padding-left:var(--e-2);max-width:30ch;justify-self:end}
+  .marco__texto .titulo{font-size:clamp(2rem,1rem + 2.4vw,3.6rem);line-height:1.02}
+}
 
 /* ============================== PAVIMENTOS (stacking plan) ============================== */
 .pav .cab{display:grid;grid-template-columns:1.2fr 1fr;gap:var(--e-3);align-items:end;margin-bottom:var(--e-4)}
@@ -1005,7 +1017,8 @@ html.blur-on .rv:not(:has(video,canvas,svg)){filter:blur(10px)}
 <section class="marco escuro" id="marco">
   <div class="marco__pin">
     <div class="marco__quadro" data-revela>
-      <video muted loop playsinline preload="metadata" poster="video/marco.jpg" style="object-position:50% 38%" aria-label="A torre do WTC Uberlândia vista da avenida" data-video-solo><source src="video/marco.mp4" type="video/mp4"></video>
+      <video class="marco__fundo" muted loop playsinline preload="metadata" poster="video/marco.jpg" aria-hidden="true" data-video-solo><source src="video/marco.mp4" type="video/mp4"></video>
+      <video class="marco__torre" muted loop playsinline preload="metadata" poster="video/marco.jpg" style="object-position:50% 38%" aria-label="A torre do WTC Uberlândia vista da avenida" data-video-solo><source src="video/marco.mp4" type="video/mp4"></video>
       <div class="marco__texto">
         <div>
           <div class="olho">WTC Uberlândia</div>
@@ -1498,7 +1511,7 @@ const OBRA = {
   geral: 35,                   // fonte: site oficial wtcuberlandia.com.br (desatualizado: confirmar com a engenharia)
   estruturaAte: null,          // último pavimento com estrutura pronta, ex.: 30 (a torre 3D acende até ele)
   etapas: [
-    { nome: 'Infraestrutura', valor: 99 },  // fonte: site oficial
+    { nome: 'Infraestrutura', valor: 100, concluida: true },  // concluída (confirmado pelo usuário em 10/12/2026)
     { nome: 'Superestrutura', valor: 66 }   // fonte: site oficial
   ]
 };
@@ -1766,29 +1779,45 @@ const ESPECIAIS = {
       yTrava = null; document.documentElement.classList.remove('narra-trava'); dica.classList.remove('on'); lenis && lenis.start();
     };
     const travado = () => document.documentElement.classList.contains('narra-trava');
+    // fim de verdade (a voz terminou): linha do tempo completa e "Ouvir de novo"
     function encerrar() {
-      estado = 'fim'; feito = true; pintar(DUR); inicio.classList.remove('on');
+      estado = 'fim'; feito = true; tPausa = 0; pintar(DUR); inicio.classList.remove('on');
       bPlay.hidden = true; bPular.hidden = true; bSom.hidden = true; bDeNovo.hidden = false;
     }
+    // saiu no meio: guarda o ponto, a voz some devagar e a tela fica como estava (o que não foi ouvido segue cinza)
+    let tPausa = 0;
+    const tempoAgora = () => estado === 'tocando' ? audio.currentTime : estado === 'mudo' ? (performance.now() - simIni) / 1000 : tPausa;
+    function pausarAqui() {
+      if (estado !== 'tocando' && estado !== 'mudo' && estado !== 'pausado') return;
+      tPausa = Math.min(tempoAgora(), DUR - .3); estado = 'pausado'; sumir(900); pintar(tPausa);
+      bPlay.hidden = true; bSom.hidden = true; inicio.classList.remove('on');
+    }
     function passar(dir) {
-      // a pessoa quis seguir: a voz some devagar e a página continua na direção da rolagem
-      sumir(900); encerrar(); destravar();
+      // a pessoa quis seguir: guarda onde parou, a voz some devagar e a página continua na direção da rolagem
+      pausarAqui(); destravar();
       const alvo = dir > 0 ? sec.offsetTop + sec.offsetHeight : Math.max(0, sec.offsetTop - innerHeight * .85);
       window.__navegando = Date.now();
       if (lenis) lenis.scrollTo(alvo, { duration: 1.3 }); else scrollTo({ top: alvo, behavior: 'smooth' });
     }
     function terminar() { encerrar(); setTimeout(destravar, 700); }
-    async function tocar() {
-      fadeId++; inicio.classList.remove('on'); audio.currentTime = 0; fA = -1; wA = -2; mA = -1; cA = -2;
-      try { ligarAnalise(); volume(1); await audio.play(); estado = 'tocando'; } catch (_) { estado = 'mudo'; simIni = performance.now(); }
-      bPlay.hidden = estado !== 'tocando'; bSom.hidden = estado !== 'mudo'; bDeNovo.hidden = true; bPular.hidden = false; girar();
+    // a voz entra subindo, sem susto
+    const subir = (ms = 700) => { if (ganho && ctx) { const g = ganho.gain, n = ctx.currentTime; g.cancelScheduledValues(n); g.setValueAtTime(0, n); g.linearRampToValueAtTime(1, n + ms / 1000); } else volume(1); };
+    async function tocarDe(t) {
+      fadeId++; inicio.classList.remove('on');
+      const ini = Math.max(0, t);
+      if (ini === 0) { fA = -1; wA = -2; mA = -1; cA = -2; }
+      try { ligarAnalise(); audio.currentTime = ini; if (ini > 0) { volume(0); await audio.play(); subir(); } else { volume(1); await audio.play(); } estado = 'tocando'; }
+      catch (_) { estado = 'mudo'; simIni = performance.now() - ini * 1000; }
+      bPlay.hidden = estado !== 'tocando'; bPlay.innerHTML = '<svg class="ico"><use href="#i-pausa"/></svg>';
+      bSom.hidden = estado !== 'mudo'; bDeNovo.hidden = true; bPular.hidden = false; girar();
     }
+    const tocar = () => { tPausa = 0; tocarDe(0); };
     audio.addEventListener('ended', terminar);
     bPlay.addEventListener('click', () => { if (audio.paused) { volume(1); audio.play(); estado = 'tocando'; bPlay.innerHTML = '<svg class="ico"><use href="#i-pausa"/></svg>'; }
-      else { audio.pause(); estado = 'pausado'; bPlay.innerHTML = '<svg class="ico"><use href="#i-play"/></svg>'; } });
+      else { tPausa = audio.currentTime; audio.pause(); estado = 'pausado'; bPlay.hidden = false; bPlay.innerHTML = '<svg class="ico"><use href="#i-play"/></svg>'; } });
     bPular.addEventListener('click', () => passar(1));
     $('#narraPular2').addEventListener('click', () => passar(1));
-    $('#narraOuvir').addEventListener('click', tocar);
+    $('#narraOuvir').addEventListener('click', () => tocarDe(tPausa));
     bDeNovo.addEventListener('click', tocar);
     const ligarSom = async () => {
       if (estado !== 'mudo') return; const t = (performance.now() - simIni) / 1000;
@@ -1800,20 +1829,18 @@ const ESPECIAIS = {
     new IntersectionObserver(es => es.forEach(e => {
       visivel = e.isIntersecting; lpLigar(visivel); cms.forEach(x => { if (x.tagName === 'VIDEO') (visivel && x.classList.contains('on')) ? tocarV(x) : x.pause(); }); cards.forEach(c => playCard(c, c.classList.contains('on')));
       if (visivel) girar();
-      // saiu da seção com a voz ainda falando (menu, Ouvir de novo e rolou): some devagar
-      else if (estado === 'tocando' || estado === 'mudo') { sumir(900); encerrar(); }
+      // saiu da seção com a voz ainda falando (menu, Ouvir de novo e rolou): guarda o ponto e some devagar
+      else if (estado === 'tocando' || estado === 'mudo') pausarAqui();
     }), { threshold: .02 }).observe(sec);
     pintar(0);
     if (!temGSAP || reduzido) { inicio.classList.add('on'); return; }
-    // ao chegar: se veio rolando rápido, deixa passar; se veio com calma, trava e conta a história
-    ScrollTrigger.create({ trigger: sec, start: 'top top', onEnter: self => {
-      if (feito || estado === 'tocando' || Date.now() - (window.__navegando || 0) < 2500) return;
+    // ao chegar (descendo ou voltando de baixo): trava e continua de onde parou; se já ouviu tudo, deixa livre
+    const chegar = () => {
+      if (feito || estado === 'tocando' || estado === 'mudo' || Date.now() - (window.__navegando || 0) < 2500) return;
       if (lenis) lenis.scrollTo(sec, { immediate: true, force: true }); travar();
-      ligarAnalise(); volume(1);
-      audio.currentTime = 0;
-      audio.play().then(() => { estado = 'tocando'; bPlay.hidden = false; girar(); })
-        .catch(() => { estado = 'mudo'; simIni = performance.now(); bSom.hidden = false; bPlay.hidden = true; girar(); });
-    } });
+      tocarDe(tPausa > 0 ? tPausa - .6 : 0);   // volta um pouquinho para a frase reengatar
+    };
+    ScrollTrigger.create({ trigger: sec, start: 'top top', end: '+=2', onEnter: chegar, onEnterBack: chegar });
   })();
 
   /* ---------- contadores ---------- */
@@ -2156,10 +2183,11 @@ const ESPECIAIS = {
   let ultimoNivel = -1;
   // p de 0 a 1: primeiro a infraestrutura, depois a superestrutura sobe a torre; o geral acompanha tudo
   function obraProgresso(p) {
-    const fases = OBRA.etapas.map((e, i) => i === 0 ? cl(p / .3) : cl((p - .22) / .68));
+    // etapa concluída já aparece cheia; as outras crescem com a rolagem (a torre sobe junto)
+    const fases = OBRA.etapas.map(e => e.concluida ? 1 : cl(p / .9));
     OBRA.etapas.forEach((e, i) => { const v = (e.valor || 0) * fases[i];
       numsEtapa[i].textContent = e.valor == null ? '[ ]' : Math.round(v); fills[i].style.transform = `scaleX(${(v / 100).toFixed(4)})`; });
-    numGeral.textContent = OBRA.geral == null ? '[ ]' : Math.round(OBRA.geral * cl(p / .92));
+    numGeral.textContent = OBRA.geral == null ? '[ ]' : Math.round(OBRA.geral * cl(p / .9));
     const fs = fases[fases.length - 1] ?? p;
     const nivel = fases[0] < 1 ? fases[0] : 1 + (ALVO_OBRA - 1) * fs;
     const passo = Math.round(nivel * 2) / 2;
